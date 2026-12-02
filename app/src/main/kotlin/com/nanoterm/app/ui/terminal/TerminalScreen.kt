@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -156,9 +157,9 @@ private fun SessionTabs(
                 val state by s.state.collectAsStateWithLifecycle()
                 val selected = s.id == activeId
                 Row(
-                    Modifier.clip(RoundedCornerShape(8.dp))
+                    Modifier.clip(CircleShape)
                         .background(if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
-                        .border(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                        .border(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
                         .clickable { onSelect(s.id) }
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,

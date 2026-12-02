@@ -16,10 +16,11 @@ import com.nanoterm.app.settings.ThemeMode
 object NtColors {
     val Accent = Color(0xFFE5484D)
     val AccentDark = Color(0xFFC1353A)
-    val Background = Color(0xFF0E0F11)
-    val Surface = Color(0xFF16181B)
-    val SurfaceHigh = Color(0xFF1E2024)
-    val Border = Color(0xFF2A2D32)
+    // Near-black base (9droid-inspired #0A0A0C) with layered, slightly cool surfaces.
+    val Background = Color(0xFF0A0A0C)
+    val Surface = Color(0xFF111114)
+    val SurfaceHigh = Color(0xFF18181D)
+    val Border = Color(0xFF232329)
     val Text = Color(0xFFF2F2F3)
     val TextMuted = Color(0xFF9BA1A6)
     val Success = Color(0xFF46A758)
@@ -43,9 +44,9 @@ private val Dark = darkColorScheme(
     surfaceContainerLow = NtColors.Surface,
     surfaceContainer = NtColors.Surface,
     surfaceContainerHigh = NtColors.SurfaceHigh,
-    surfaceContainerHighest = Color(0xFF26292E),
+    surfaceContainerHighest = Color(0xFF202026),
     outline = NtColors.Border,
-    outlineVariant = Color(0xFF222428),
+    outlineVariant = Color(0xFF1A1A1F),
     error = Color(0xFFFF6369),
 )
 
@@ -70,7 +71,9 @@ val Mono = FontFamily.Monospace
 
 private val Type = Typography().let { t ->
     t.copy(
-        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        displaySmall = t.displaySmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, lineHeight = 40.sp),
+        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
         titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         labelSmall = TextStyle(fontFamily = Mono, fontSize = 11.sp),
     )

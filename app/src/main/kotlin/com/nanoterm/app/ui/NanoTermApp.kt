@@ -83,7 +83,7 @@ private val destinations = listOf(
 )
 
 @Composable
-fun NanoTermApp() {
+fun NanoTermApp(startRoute: String? = null, startLocalSession: Boolean = false) {
     val context = LocalContext.current
     val container = context.container
     val nav = rememberNavController()
@@ -105,6 +105,11 @@ fun NanoTermApp() {
         }
     }
 
+    LaunchedEffect(Unit) {
+        if (startLocalSession) container.sessions.newLocalSession()
+        if (startRoute != null && destinations.any { it.route == startRoute }) nav.navigateTop(startRoute)
+    }
+
     Scaffold(
         bottomBar = {
             if (destinations.any { it.route == route } || route == null) BottomBar(nav, route)
@@ -118,6 +123,8 @@ fun NanoTermApp() {
                         onServers = { nav.navigateTop(Routes.SERVERS) },
                         onConnect = { connectTarget = it },
                         onKeys = { nav.navigate(Routes.KEYS) },
+                        onAddServer = { nav.navigate(Routes.serverEdit(null)) },
+                        onKnownHosts = { nav.navigate(Routes.KNOWN_HOSTS) },
                     )
                 }
                 composable(Routes.TERMINAL) {

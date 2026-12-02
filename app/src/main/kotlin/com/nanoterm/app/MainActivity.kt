@@ -19,9 +19,12 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         val settingsFlow = container.settings.settings
+        // Debug builds only: lets CI open a given screen for screenshots (adb shell am start --es route servers).
+        val debugRoute = if (BuildConfig.DEBUG) intent?.getStringExtra("route") else null
+        val debugLocal = BuildConfig.DEBUG && intent?.getBooleanExtra("newLocal", false) == true
         setContent {
             val settings by settingsFlow.collectAsStateWithLifecycle(AppSettings())
-            NanoTermTheme(settings.themeMode) { NanoTermApp() }
+            NanoTermTheme(settings.themeMode) { NanoTermApp(debugRoute, debugLocal) }
         }
     }
 }
