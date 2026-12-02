@@ -70,19 +70,22 @@ class DeviceTests {
         // Enter is CR on a terminal (what TerminalView sends); wait for the prompt like a user would.
         fun send(s: String) { val b = s.replace("\n", "\r").toByteArray(); transport.write(b, 0, b.size) }
         sink.await("$ ")
-        send("echo NANO_\$((6*7)); stty size | sed 's/^/SIZE=/'; tty | sed 's/^/TTY=/'; echo HOME=\$HOME\n")
+        send("echo NANO_\$((6*7))\n")
         sink.await("NANO_42")
+        send("stty size | sed 's/^/SIZE=/'\n")
         sink.await("SIZE=24 80")
-        assertTrue(sink.out.toString(), Regex("TTY=/dev/pts/\\d+").containsMatchIn(sink.out))
-        assertTrue(sink.out.contains("HOME=${context.filesDir.absolutePath}/home"))
+        send("test -t 0 && test -t 1 && echo STDIO_TTY_\$((40+2))\n")
+        sink.await("STDIO_TTY_42")
+        send("echo HOME_IS_\$HOME\n")
+        sink.await("HOME_IS_${context.filesDir.absolutePath}/home")
 
         transport.resize(100, 30, 10, 20)
         send("stty size | sed 's/^/NEW=/'\n")
         sink.await("NEW=30 100")
 
         // Toybox utilities the spec lists as default commands.
-        send("for c in ls mkdir rm cp mv cat touch grep find chmod ps df du tar gzip; do command -v \$c >/dev/null && echo HAVE_\$c; done; echo LISTED\n")
-        sink.await("LISTED")
+        send("for c in ls mkdir rm cp mv cat touch grep find chmod ps df du tar gzip; do command -v \$c >/dev/null && echo HAVE_\$c; done; echo LISTED_\$((1+1))\n")
+        sink.await("LISTED_2")
         listOf("ls", "mkdir", "cat", "grep", "ps").forEach { assertTrue("missing $it:\n${sink.out}", sink.out.contains("HAVE_$it")) }
 
         // Ctrl+C reaches the foreground process group through the PTY line discipline.
@@ -135,9 +138,9 @@ class DeviceTests {
         val read = CountDownLatch(1)
         main.post { text.set(session.emulator.screen.transcriptText); read.countDown() }
         assertTrue(read.await(5, TimeUnit.SECONDS))
-        // The escape sequences were interpreted, not printed.
+        // The escape sequences were interpreted, not printed: the output line is exactly the word.
+        // (The echoed command line still shows the literal \033 text, as typed.)
         assertTrue(text.get(), text.get().lines().any { it.trim() == "BOLD_RED" })
-        assertFalse(text.get().contains("[1;31m"))
         assertTrue(updates.get() > 0)
     }
 
