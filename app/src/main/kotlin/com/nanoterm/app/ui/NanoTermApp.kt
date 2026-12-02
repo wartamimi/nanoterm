@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -175,7 +176,7 @@ private fun BottomBar(nav: NavHostController, current: String?) {
                 selected = current == d.route,
                 onClick = { nav.navigateTop(d.route) },
                 icon = { Icon(d.icon, contentDescription = d.label) },
-                label = { Text(d.label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) },
+                label = { Text(d.label, maxLines = 1, softWrap = false, fontSize = 11.sp, letterSpacing = 0.sp) },
                 colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer),
             )
         }
