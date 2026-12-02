@@ -175,7 +175,7 @@ private fun BottomBar(nav: NavHostController, current: String?) {
                 selected = current == d.route,
                 onClick = { nav.navigateTop(d.route) },
                 icon = { Icon(d.icon, contentDescription = d.label) },
-                label = { Text(d.label) },
+                label = { Text(d.label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) },
                 colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer),
             )
         }
