@@ -17,6 +17,7 @@ android {
         versionCode = providers.gradleProperty("nanoterm.versionCode").getOrElse("1").toInt()
         versionName = providers.gradleProperty("nanoterm.versionName").getOrElse("0.1.0")
         ndk { abiFilters += abis }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Release signing only when CI secrets (or a local keystore.properties-free env) provide them.
@@ -102,4 +103,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
