@@ -1,0 +1,106 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: 27.2.12479018
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "ndk;${NDK_VERSION}" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Start throwaway OpenSSH server for SSH integration tests
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q openssh-server
+          sudo scripts/test-sshd.sh | sed 's/^export //' | tr -d "'" >> "$GITHUB_ENV"
+
+      - name: Unit and integration tests
+        run: ./gradlew --stacktrace test -Pnanoterm.ndkVersion=${NDK_VERSION}
+
+      - name: Lint
+        run: ./gradlew :app:lintDebug -Pnanoterm.ndkVersion=${NDK_VERSION}
+
+      - name: Decode release signing key (only if secrets are configured)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NANOTERM_KEYSTORE_BASE64 }}
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "NANOTERM_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build debug APK, release APK and AAB
+        env:
+          NANOTERM_KEYSTORE_PASSWORD: ${{ secrets.NANOTERM_KEYSTORE_PASSWORD }}
+          NANOTERM_KEY_ALIAS: ${{ secrets.NANOTERM_KEY_ALIAS }}
+          NANOTERM_KEY_PASSWORD: ${{ secrets.NANOTERM_KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleDebug assembleRelease bundleRelease \
+            -Pnanoterm.ndkVersion=${NDK_VERSION} \
+            -Pnanoterm.versionCode=${{ github.run_number }}
+
+      - name: Verify APK contents
+        run: |
+          set -e
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          unzip -l "$APK" | tee apk-contents.txt | grep -E "lib/arm64-v8a/libtermux.so"
+          if unzip -l "$APK" | grep -E "lib/(x86|x86_64|armeabi-v7a)/"; then echo "Unexpected ABI bundled"; exit 1; fi
+
+      - name: Build info
+        run: |
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "run: $GITHUB_RUN_NUMBER"
+            echo "date: $(date -u +%FT%TZ)"
+            echo "signed release: $([ -n "${NANOTERM_KEYSTORE_PATH:-}" ] && echo yes || echo 'no (unsigned)')"
+            for f in app/build/outputs/apk/*/*.apk app/build/outputs/bundle/release/*.aab; do
+              echo "$(basename "$f"): $(stat -c %s "$f") bytes, sha256 $(sha256sum "$f" | cut -d' ' -f1)"
+            done
+          } | tee build-info.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nanoterm-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nanoterm-release
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+            build-info.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
