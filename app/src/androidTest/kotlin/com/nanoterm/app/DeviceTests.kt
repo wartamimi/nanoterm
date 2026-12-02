@@ -67,7 +67,9 @@ class DeviceTests {
         val sink = CollectingSink()
         transport.start(80, 24, 10, 20, sink)
         assertTrue("shell pid", transport.pid > 0)
-        fun send(s: String) { val b = s.toByteArray(); transport.write(b, 0, b.size) }
+        // Enter is CR on a terminal (what TerminalView sends); wait for the prompt like a user would.
+        fun send(s: String) { val b = s.replace("\n", "\r").toByteArray(); transport.write(b, 0, b.size) }
+        sink.await("$ ")
         send("echo NANO_\$((6*7)); stty size | sed 's/^/SIZE=/'; tty | sed 's/^/TTY=/'; echo HOME=\$HOME\n")
         sink.await("NANO_42")
         sink.await("SIZE=24 80")
@@ -123,10 +125,11 @@ class DeviceTests {
         main.post {
             session = TerminalSession(LocalRuntime(context).newShellTransport(), 1000, client)
             session.updateSize(80, 24, 10, 20)
-            session.write("printf '\\033[1;31mBOLD_RED\\033[0m\\n'; exit\n")
             ready.countDown()
         }
         assertTrue(ready.await(5, TimeUnit.SECONDS))
+        Thread.sleep(1500) // let mksh print its prompt and enter line-editing mode
+        main.post { session.write("printf '\\033[1;31mBOLD_RED\\033[0m\\n'; exit\r") }
         assertTrue("session did not finish", finished.await(15, TimeUnit.SECONDS))
         val text = AtomicReference<String>()
         val read = CountDownLatch(1)
